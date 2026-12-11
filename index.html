@@ -1,0 +1,26 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Groszek Open · budżet</title>
+<style>
+*{box-sizing:border-box}body{max-width:970px;margin:4vh auto;padding:0 4%;background:#f4f6ed;color:#153e32;font:16px/1.5 system-ui}header,section,form,li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:28px;letter-spacing:-1px}h1:before{content:'●';color:#76ae31;margin-right:8px}article{background:#123e32;color:white;border-radius:22px;padding:26px;margin:14px 0}strong{font-size:clamp(32px,6vw,52px);letter-spacing:-1px;color:#cefa8d;display:block}progress{width:100%;height:14px;accent-color:#b5ed65;margin:15px 0}input,button,select{background:white;border:1px solid #ccd7cb;border-radius:10px;padding:11px;color:inherit;font:inherit;max-width:100%}button{cursor:pointer}form{background:white;padding:19px;border-radius:16px;align-items:end}form button{background:#125741;color:white}label{min-width:0;flex:1 1 155px;font-size:14px}form input,form select{display:block;width:100%;margin-top:5px}ul{padding:0}li{border-bottom:1px solid #d5dfd3;padding:10px 0}li span{flex:1;overflow-wrap:anywhere}small{color:#51665a}h2{font-size:19px}#msg{color:#98382f}a{color:inherit}li button{padding:5px 10px}
+</style>
+<header><h1>Groszek Open</h1><section><input type="month" id="month" aria-label="Miesiąc"><select id="cur" aria-label="Waluta"><option>PLN</option><option>EUR</option><option>USD</option></select></section></header>
+<small>DEMO · Przykładowe dane · Zmiany tylko do odświeżenia strony</small>
+<article><div id="caption"></div><strong id="sum"></strong><progress id="bar" max="1" value="0" aria-label="Wykorzystany budżet"></progress><section><div id="spent"></div><div id="limit"></div></section></article>
+<form id="entry"><label>Operacja<select id="type"><option>Wydatek</option><option>Ustaw limit</option></select></label><label>Nazwa<input id="name" maxlength="60" placeholder="np. Obiad" required></label><label>Kwota<input id="amount" inputmode="decimal" placeholder="0,00" required></label><button>Zatwierdź</button></form>
+<div role="status" id="msg"></div><h2>Wydatki w miesiącu</h2><ul id="rows"></ul>
+<small>Każda waluta ma własny limit. Bez przeliczania kursów. · <a href="https://github.com/lukasz-pl/groszek-open">Kod źródłowy</a></small>
+<script>
+function cents(s){s=s.trim().replace(',','.');if(!/^\d{1,8}(\.\d{1,2})?$/.test(s))throw Error('Podaj dodatnią kwotę z maksymalnie dwoma miejscami po przecinku.');let [a,b='']=s.split('.'),n=Number(a)*100+Number(b.padEnd(2,'0'));if(!n)throw Error('Kwota musi być większa od zera.');return n}
+function total(items){return items.reduce((x,y)=>x+y[1],0)}
+</script>
+<script>
+const $=id=>document.getElementById(id),now=new Date(),start=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')
+$('month').value=start
+const data=new Map([[start+'PLN',{cap:320000,items:[['Zakupy spożywcze',42890],['Transport',14500],['Mieszkanie',150000]]}],[start+'EUR',{cap:25000,items:[['Kurs językowy',4500]]}]])
+function current(){let k=$('month').value+$('cur').value;if(!data.has(k))data.set(k,{cap:0,items:[]});return data.get(k)}
+function money(n){return (n/100).toLocaleString('pl-PL',{style:'currency',currency:$('cur').value})}
+function draw(){let {cap,items}=current(),used=total(items);$('caption').textContent=!cap?'Ustaw miesięczny limit':cap>=used?'Pozostało w budżecie':'Przekroczenie budżetu';$('sum').textContent=cap?money(Math.abs(cap-used)):'—';$('bar').value=cap?Math.min(1,used/cap):0;$('spent').textContent='Wydano '+money(used);$('limit').textContent='Limit '+money(cap);$('rows').replaceChildren();$('msg').textContent=''
+items.forEach(([name,n],i)=>{let li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b'),del=document.createElement('button');s.textContent=name;b.textContent=money(n);del.textContent='Usuń';del.onclick=()=>{items.splice(i,1);draw()};li.append(s,b,del);$('rows').append(li)});if(!items.length)$('rows').textContent='Brak wydatków w tym okresie.'}
+$('cur').onchange=draw;$('month').onchange=draw;$('type').onchange=()=>$('name').disabled=!!$('type').selectedIndex
+$('entry').onsubmit=e=>{e.preventDefault();try{if(!/^\d{4}-((0[1-9])|(1[012]))$/.test($('month').value))throw Error('Wybierz miesiąc.');let d=current(),n=cents($('amount').value),name=$('name').value.trim();if($('type').selectedIndex)d.cap=n;else{if(!name)throw Error('Podaj nazwę.');d.items.unshift([name,n])}$('amount').value=$('name').value='';draw()}catch(err){$('msg').textContent=err.message}}
+draw()
+</script></html>
